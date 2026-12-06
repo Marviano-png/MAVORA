@@ -1569,10 +1569,77 @@ async function withdrawApplication(applicationId){
   loadApplications();
 }
 async function postJob(){
- if(!currentUser)return show("auth");const title=$("jobTitle").value.trim(),description=$("jobDescription").value.trim(),budget=Number($("jobBudget").value);
- if(!title||!description||!Number.isFinite(budget)||budget<0)return toast("Fill title, description and valid budget.",true);
- const payload={client_id:currentUser.id,title,description,budget,category:$("jobCategory").value,job_mode:$("jobMode").value,experience_level:$("jobExperience").value,state:$("jobState").value,lga:$("jobLga").value,city:$("jobCity").value,area:$("jobArea").value,delivery_details:$("deliveryDetails").value.trim(),deadline:$("jobDeadline").value||null,visibility:$("jobPrivate").checked?"private":"public",status:"open"};
- const {error}=await sb.from("jobs").insert(payload);if(error)return toast(error.message,true);toast("Job published");show("myjobs")
+  if(!currentUser)return show("auth");
+
+  const title=$("jobTitle").value.trim();
+  const description=$("jobDescription").value.trim();
+  const budget=Number($("jobBudget").value);
+  const jobMode=$("jobMode").value;
+  const isPrivate=$("jobPrivate").checked;
+
+  if(!title||!description||!Number.isFinite(budget)||budget<0){
+    return toast("Fill title, description and valid budget.",true);
+  }
+
+  const payload={
+    client_id:currentUser.id,
+    title,
+    description,
+    budget,
+    category:$("jobCategory").value,
+    job_mode:jobMode,
+    experience_level:$("jobExperience").value,
+    state:$("jobState").value,
+    lga:$("jobLga").value,
+    city:$("jobCity").value,
+    area:$("jobArea").value,
+    delivery_details:$("deliveryDetails").value.trim(),
+    deadline:$("jobDeadline").value||null,
+    visibility:isPrivate?"private":"public",
+    status:"open"
+  };
+
+  const {data:job,error}=await sb
+    .from("jobs")
+    .insert(payload)
+    .select("id")
+    .single();
+
+  if(error){
+    return toast(error.message,true);
+  }
+
+  const locationMode=["physical","delivery"].includes(
+    String(jobMode).trim().toLowerCase()
+  );
+
+  if(locationMode&&!isPrivate&&myLocation){
+    const {data:locationResult,error:locationError}=await sb.rpc(
+      "mavora_save_job_location",
+      {
+        p_job_id:job.id,
+        p_lat:myLocation.lat,
+        p_lng:myLocation.lng
+      }
+    );
+
+    if(locationError||!locationResult?.success){
+      console.error("Private job location could not be saved:",locationError);
+      toast("Job published, but nearby location could not be saved. You can still use your job.",true);
+      show("myjobs");
+      return;
+    }
+
+    toast("Job published with private nearby location.");
+  }else{
+    toast(
+      locationMode
+        ?"Job published. Enable location before posting if you want it included in Nearby Work."
+        :"Job published."
+    );
+  }
+
+  show("myjobs");
 }
 async function loadMyJobs(){
   if(!currentUser)return;
