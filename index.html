@@ -7426,10 +7426,7 @@ window.loadModeratorCenter=async function(){
   }
   window.__mavoraStartEmailRealtime=mavoraEmailRealtime;
 
-  // Add coordinates to newly posted jobs when the poster has enabled location.
-  const oldPostJob=window.postJob;
-  if(typeof oldPostJob==='function')window.postJob=async function(){await oldPostJob();try{if(currentUser&&myLocation){const {data:mine}=await sb.from('jobs').select('id').eq('client_id',currentUser.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(mine?.id)await sb.from('jobs').update({latitude:myLocation.lat,longitude:myLocation.lng}).eq('id',mine.id).eq('client_id',currentUser.id)}}catch(e){console.warn('Nearby job coordinates could not be saved',e)}};
-
+ 
   // ---------- Friendly runtime error reporting ----------
   let lastRuntimeAlert=0;
   function mavoraRuntimeAlert(message){const now=Date.now();if(now-lastRuntimeAlert<120000||!currentUser)return;lastRuntimeAlert=now;const msg=String(message||'Something unexpected happened in MAVORA.').slice(0,500);mavoraPopup('MAVORA needs attention',msg,'help');mavoraEmailAlert({title:'MAVORA app error',message:msg});}
