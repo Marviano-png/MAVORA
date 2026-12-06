@@ -1574,6 +1574,7 @@ async function postJob(){
   const title=$("jobTitle").value.trim();
   const description=$("jobDescription").value.trim();
   const budget=Number($("jobBudget").value);
+  const workersNeeded=Math.max(1,Math.min(100,Number($("jobWorkersNeeded")?.value)||1));
   const jobMode=$("jobMode").value;
   const isPrivate=$("jobPrivate").checked;
 
@@ -1586,7 +1587,8 @@ async function postJob(){
     title,
     description,
     budget,
-    category:$("jobCategory").value,
+workers_needed:workersNeeded,
+category:$("jobCategory").value,
     job_mode:jobMode,
     experience_level:$("jobExperience").value,
     state:$("jobState").value,
