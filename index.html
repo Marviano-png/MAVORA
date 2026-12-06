@@ -6328,7 +6328,13 @@ const {error}=await sb.auth.updateUser({
         const {data:a}=await sb.from('applications').select('id,work_status,worker_id,status,proposed_price').eq('job_id',j.id).eq('status','hired').maybeSingle();
         if(a?.work_status==='submitted') review=`<button class="btn success" onclick="approveWork('${a.id}')">Review & Approve Work</button><button class="btn warning" onclick="openDispute('${a.id}','revision')">Request Revision</button>`;
       }catch(e){}
-      html+=`<div class="card"><h3>${esc(j.title)}</h3><p><span class="badge">${esc(j.status||'open')}</span> <span class="badge">${esc(j.job_mode||'Remote')}</span></p><p>${esc(j.description||'')}</p><p><b>Budget:</b> ₦${Number(j.budget||0).toLocaleString()}</p><p class="muted">📍 ${esc([j.state,j.lga,j.city,j.area].filter(Boolean).join(' • ')||'Remote')}</p><div class="actions"><button class="btn" onclick="openJob('${j.id}')">View Job</button><button class="btn ghost" onclick="viewJobApplications('${j.id}')">Applications</button>${review}</div></div>`;
+      html+=`<div class="card"><h3>${esc(j.title)}</h3><p><span class="badge">${esc(j.status||'open')}</span> <span class="badge">${esc(j.job_mode||'Remote')}</span></p><p>${esc(j.description||'')}</p><p><b>Budget:</b> ₦${Number(j.budget||0).toLocaleString()}</p><p class="muted">📍 ${esc([j.state,j.lga,j.city,j.area].filter(Boolean).join(' • ')||'Remote')}</p><div class="actions">
+  <button class="btn" onclick="openJob('${j.id}')">View Job</button>
+  <button class="btn ghost" onclick="viewJobApplications('${j.id}')">Applications</button>
+  <button class="btn ghost" onclick="editJob('${j.id}')">Edit Job</button>
+  <button class="btn warning" onclick="deleteJob('${j.id}')">Delete Job</button>
+  ${review}
+</div>
     }
     $("myJobList").innerHTML=html||'<div class="empty">You have not posted any jobs yet.</div>';
   };
