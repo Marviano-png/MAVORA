@@ -4190,6 +4190,33 @@ async function markNotificationsRead(){
 }
 
 async function useLocation(){
+  const updateLocationUI=(enabled)=>{
+    document.querySelectorAll('button[onclick*="useLocation"]').forEach(btn=>{
+      btn.textContent=enabled?"Turn location off":"Use my location";
+      btn.classList.toggle("danger",enabled);
+    });
+
+    if($("locationText")){
+      $("locationText").textContent=enabled
+        ?" Location enabled for this session."
+        :" Location is off.";
+    }
+
+    if($("postLocationText")){
+      $("postLocationText").textContent=enabled
+        ?" Private location enabled for this session."
+        :" Private location is off.";
+    }
+  };
+
+  // Turn location OFF if it is already enabled.
+  if(myLocation){
+    myLocation=null;
+    updateLocationUI(false);
+    toast("Location turned off. Your session location has been cleared.");
+    return null;
+  }
+
   if(!navigator.geolocation){
     toast("Location is not supported on this device.",true);
     return null;
@@ -4198,7 +4225,7 @@ async function useLocation(){
   toast("Requesting your location...");
 
   try{
-    const position = await new Promise((resolve,reject)=>{
+    const position=await new Promise((resolve,reject)=>{
       navigator.geolocation.getCurrentPosition(
         resolve,
         reject,
@@ -4215,27 +4242,19 @@ async function useLocation(){
       lng:position.coords.longitude
     };
 
-    if($("locationText")){
-      $("locationText").textContent=
-        " Location enabled for this session.";
-    }
-
-    if($("postLocationText")){
-      $("postLocationText").textContent=
-        " Private location enabled for this session.";
-    }
-
-    toast("Location available.");
+    updateLocationUI(true);
+    toast("Location enabled successfully.");
     return myLocation;
 
   }catch(error){
     myLocation=null;
+    updateLocationUI(false);
 
     const message=error.code===1
-      ? "Location permission was denied. Allow location in your browser settings."
-      : error.code===3
-        ? "Location request timed out. Please try again."
-        : "Your location could not be obtained. Please try again.";
+      ?"Location permission was denied. Check your browser settings."
+      :error.code===3
+        ?"Location request timed out. Try again."
+        :"Your location could not be obtained. Try again.";
 
     toast(message,true);
     return null;
