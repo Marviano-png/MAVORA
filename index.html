@@ -1670,21 +1670,25 @@ async function loadMyJobs(){
           <button class="btn ghost" onclick="viewJobApplications('${j.id}')">
             Applications
           </button>
+
+          <button class="btn ghost" onclick="editJob('${j.id}')">
+            Edit Job
+          </button>
+
+          <button class="btn warning" onclick="deleteJob('${j.id}')">
+            Delete Job
+          </button>
         `;
 
         if(status==="open"){
           actions+=`
-            <button class="btn ghost" onclick="editJob('${j.id}')">
-              Edit Job
-            </button>
-
             <button class="btn warning" onclick="closeJob('${j.id}')">
               Close Job
             </button>
           `;
         }
 
-        if(status==="closed"){
+        if(status==="closed" || status==="close"){
           actions+=`
             <button class="btn success" onclick="reopenJob('${j.id}')">
               Reopen Job
@@ -1715,6 +1719,11 @@ async function loadMyJobs(){
             <p>
               <b>Budget:</b>
               ₦${Number(j.budget||0).toLocaleString()}
+            </p>
+
+            <p>
+              <b>Workers needed:</b>
+              ${Number(j.workers_needed||1)}
             </p>
 
             <p class="muted">
@@ -1843,7 +1852,45 @@ async function payPendingJob(jobId){
 }
 
 
-async function closeJob(id){if(!confirm("Close this job?"))return;const {error}=await sb.rpc("change_job_status",{p_job_id:id,p_status:"closed"});if(error)return toast(error.message,true);loadMyJobs()}
+async function closeJob(id){if(!confirm("Close this job?"))return;const {error}=await sb.rpc("change_job_status",{p_job_id:id,p_status:"closed"});if(error)return toast(error.message,true);loadMyJobs()}async function deleteJob(id){
+  if(!currentUser)return show("auth");
+
+  if(!confirm("Are you sure you want to delete this job?")){
+    return;
+  }
+
+  const {count:applicationCount,error:applicationError}=await sb
+    .from("applications")
+    .select("id",{count:"exact",head:true})
+    .eq("job_id",id);
+
+  if(applicationError)return toast(applicationError.message,true);
+
+  const {count:contractCount,error:contractError}=await sb
+    .from("contracts")
+    .select("id",{count:"exact",head:true})
+    .eq("job_id",id);
+
+  if(contractError)return toast(contractError.message,true);
+
+  if(applicationCount>0 || contractCount>0){
+    return toast(
+      "This job has applications or contracts. Close it instead of deleting it.",
+      true
+    );
+  }
+
+  const {error}=await sb
+    .from("jobs")
+    .delete()
+    .eq("id",id)
+    .eq("client_id",currentUser.id);
+
+  if(error)return toast(error.message,true);
+
+  toast("Job deleted successfully.");
+  await loadMyJobs();
+}
 async function reopenJob(id){const {error}=await sb.rpc("change_job_status",{p_job_id:id,p_status:"open"});if(error)return toast(error.message,true);loadMyJobs()}
 async function editJob(id){
  const {data:j,error}=await sb.from("jobs").select("*").eq("id",id).single();if(error)return toast(error.message,true);
