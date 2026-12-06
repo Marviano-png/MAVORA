@@ -7209,13 +7209,65 @@ window.loadModeratorCenter=async function(){
   // ---------- Nearby jobs ----------
   function mavoraDistanceKm(a,b,c,d){const R=6371,rad=Math.PI/180,x=(c-a)*rad,y=(d-b)*rad;const h=Math.sin(x/2)**2+Math.cos(a*rad)*Math.cos(c*rad)*Math.sin(y/2)**2;return R*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h))}
   window.mavoraFindNearbyJobs=async function(){
-    if(!currentUser)return show('auth'); const box=M('nearbyWorkList'); if(!box)return; if(!myLocation){box.innerHTML='<div class="notice">Allow location first so MAVORA can calculate nearby work without exposing your exact location.</div>';await useLocation();if(!myLocation)return;}
-    box.innerHTML='<div class="notice">Searching nearby jobs…</div>'; const radius=Number(M('nearbyRadius')?.value||10),mode=M('nearbyMode')?.value||'';
-    let q=sb.from('jobs').select('id,title,description,budget,job_mode,category,state,city,created_at,latitude,longitude').eq('status','open').not('latitude','is',null).not('longitude','is',null); if(mode)q=q.eq('job_mode',mode); const {data,error}=await q.limit(500); if(error){box.innerHTML='<div class="notice error">'+safe(error.message)+'</div>';return;}
-    const rows=(data||[]).map(j=>({...j,km:mavoraDistanceKm(myLocation.lat,myLocation.lng,Number(j.latitude),Number(j.longitude))})).filter(j=>Number.isFinite(j.km)&&j.km<=radius).sort((a,b)=>a.km-b.km).slice(0,100);
-    box.innerHTML=rows.length?rows.map(j=>`<div class="list-item"><b>${safe(j.title)}</b><p>₦${Number(j.budget||0).toLocaleString()} · ${safe(j.job_mode||'')} · ${safe(j.category||'')}</p><p class="muted">About ${j.km.toFixed(1)} km away · ${safe([j.city,j.state].filter(Boolean).join(', '))}</p><div class="actions"><button class="btn" onclick="openJob('${j.id}')">View / Apply</button><button class="btn ghost" onclick="saveJob('${j.id}')">Save</button></div></div>`).join(''):'<div class="empty">No geolocated jobs were found within that radius. New physical/delivery jobs can become eligible when their poster shares location.</div>';
-  };
+  if(!currentUser)return show("auth");
 
+  const box=M("nearbyWorkList");
+  if(!box)return;
+
+  if(!myLocation){
+    box.innerHTML='<div class="notice">Enable your location to find nearby work.</div>';
+    await useLocation();
+    if(!myLocation)return;
+  }
+
+  box.innerHTML='<div class="notice">Searching nearby jobs...</div>';
+
+  const radius=Number(M("nearbyRadius")?.value||10);
+  const mode=M("nearbyMode")?.value||null;
+
+  try{
+    const {data,error}=await sb.rpc(
+      "mavora_find_nearby_jobs",
+      {
+        p_lat:myLocation.lat,
+        p_lng:myLocation.lng,
+        p_radius:radius,
+        p_mode:mode
+      }
+    );
+
+    if(error){
+      box.innerHTML='<div class="notice error">'+safe(error.message)+'</div>';
+      return;
+    }
+
+    const rows=(data||[]).map(j=>({
+      ...j,
+      km:Number(j.distance_km)
+    }));
+
+    box.innerHTML=rows.length
+      ?rows.map(j=>`
+        <div class="list-item">
+          <b>${safe(j.title)}</b>
+          <p>₦${Number(j.budget||0).toLocaleString()} · ${safe(j.job_mode||"")} · ${safe(j.category||"")}</p>
+          <p class="muted">
+            About ${j.km.toFixed(1)} km away ·
+            ${safe([j.city,j.state].filter(Boolean).join(", "))}
+          </p>
+          <div class="actions">
+            <button class="btn" onclick="openJob('${j.id}')">View / Apply</button>
+            <button class="btn ghost" onclick="saveJob('${j.id}')">Save</button>
+          </div>
+        </div>
+      `).join("")
+      :'<div class="empty">No public geolocated jobs were found within this radius. Try a wider radius or another work mode.</div>';
+
+  }catch(error){
+    console.error("Nearby Work error:",error);
+    box.innerHTML='<div class="notice error">Nearby Work could not load. Please try again.</div>';
+  }
+};
   // ---------- Password visibility ----------
   function addPasswordToggle(input){
     if(!input||input.dataset.mavoraToggle==='1') return;
