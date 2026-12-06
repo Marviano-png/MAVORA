@@ -1711,7 +1711,7 @@ async function loadMyJobs(){
             <p>
               <span class="badge">${esc(status)}</span>
               <span class="badge">${esc(j.job_mode||"Remote")}</span>
-              ${j.category?`<span class="badge">${esc(j.category)}</span>`:""}
+              ${j.category?`<span class="badge">${esc(j.category)}`:""}
             </p>
 
             <p>${esc(j.description||"")}</p>
