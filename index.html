@@ -8760,7 +8760,7 @@ window.addEventListener("online",function(){toast("Back online.")});
   'use strict';
   const $ = id => document.getElementById(id);
   const esc = window.esc || (v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
-  const uid = ()=>window.currentUser?.id || null;
+  const uid = ()=>currentUser?.id || null;
   const notify = (m,bad)=>{try{window.toast(m,!!bad)}catch(_){}};
   const sleep = ms=>new Promise(r=>setTimeout(r,ms));
   const endedContract = new Set(['cancelled','completed','closed','refunded','terminated']);
